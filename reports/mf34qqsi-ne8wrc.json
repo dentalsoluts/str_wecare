@@ -1,0 +1,23 @@
+{
+  "id": "mf34qqsi-ne8wrc",
+  "createdAt": "2025-09-02T22:38:29.922Z",
+  "crawlerType": "airbnb",
+  "filename": "1756852405546-arquivoBase(1).csv",
+  "generatedFilePath": "C:\\Users\\romul\\OneDrive\\Desktop\\Projetos Wagner\\crawler-wecare\\scripts\\airbnb\\Lista_Site_Comodidades_Airbnb.xlsx",
+  "downloadUrl": "/api/reports/mf34qqsi-ne8wrc/download",
+  "summary": {
+    "total_records": 0,
+    "processed_records": 0,
+    "success_rate": 0,
+    "hotels_found": 0
+  },
+  "results": [],
+  "raw": {
+    "total_records": 0,
+    "processed_records": 0,
+    "success_rate": 0,
+    "hotels_found": 0,
+    "properties_found": 0,
+    "results": []
+  }
+}
