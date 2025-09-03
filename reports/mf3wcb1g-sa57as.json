@@ -1,0 +1,26 @@
+{
+  "id": "mf3wcb1g-sa57as",
+  "createdAt": "2025-09-03T11:31:06.421Z",
+  "crawlerType": "airbnb",
+  "filename": "1756898754261-arquivoBase(1).csv",
+  "generatedFilePath": "C:\\Users\\romul\\OneDrive\\Desktop\\Projetos Wagner\\STR\\uploads\\1756898754261-arquivoBase(1).csv",
+  "matrixFilePath": "C:\\Users\\romul\\OneDrive\\Desktop\\Projetos Wagner\\STR\\public\\crawler\\Robo_IA_Comodidades\\Relatorio_Comodidades.xlsx",
+  "downloadUrl": "/api/reports/mf3wcb1g-sa57as/download",
+  "sitesFilePath": null,
+  "sitesUrl": null,
+  "summary": {
+    "total_records": 0,
+    "processed_records": 0,
+    "success_rate": 0,
+    "hotels_found": 0
+  },
+  "results": [],
+  "raw": {
+    "total_records": 0,
+    "processed_records": 0,
+    "success_rate": 0,
+    "hotels_found": 0,
+    "properties_found": 0,
+    "results": []
+  }
+}
