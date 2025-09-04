@@ -1,0 +1,88 @@
+{
+  "id": "mf5u3izr-x59mjh",
+  "createdAt": "2025-09-04T20:03:50.198Z",
+  "crawlerType": "airbnb",
+  "filename": "1757015903637-arquivoBase(1).csv",
+  "generatedFilePath": "C:\\Users\\romul\\OneDrive\\Desktop\\Projetos Wagner\\STR\\public\\crawler\\Robo_IA_Comodidades\\airbnb\\Lista_Site_Comodidades_Airbnb.xlsx",
+  "matrixFilePath": "C:\\Users\\romul\\OneDrive\\Desktop\\Projetos Wagner\\STR\\public\\crawler\\Robo_IA_Comodidades\\Relatorio_Comodidades.xlsx",
+  "downloadUrl": "/api/reports/mf5u3izr-x59mjh/download",
+  "sitesFilePath": "C:\\Users\\romul\\OneDrive\\Desktop\\Projetos Wagner\\STR\\public\\crawler\\Robo_IA_Comodidades\\airbnb\\sites_airbnb.txt",
+  "sitesUrl": "/api/reports/mf5u3izr-x59mjh/sites",
+  "summary": {
+    "total_records": 6,
+    "processed_records": 6,
+    "success_rate": 100,
+    "hotels_found": 6
+  },
+  "results": [
+    {
+      "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+      "Texto Sobre": "[NÃO ENCONTRADO]",
+      "Comodidades": "[NÃO ENCONTRADO]"
+    },
+    {
+      "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+      "Texto Sobre": "[NÃO ENCONTRADO]",
+      "Comodidades": "[NÃO ENCONTRADO]"
+    },
+    {
+      "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+      "Texto Sobre": "[NÃO ENCONTRADO]",
+      "Comodidades": "[NÃO ENCONTRADO]"
+    },
+    {
+      "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+      "Texto Sobre": "[NÃO ENCONTRADO]",
+      "Comodidades": "[NÃO ENCONTRADO]"
+    },
+    {
+      "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+      "Texto Sobre": "[NÃO ENCONTRADO]",
+      "Comodidades": "[NÃO ENCONTRADO]"
+    },
+    {
+      "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+      "Texto Sobre": "[NÃO ENCONTRADO]",
+      "Comodidades": "[NÃO ENCONTRADO]"
+    }
+  ],
+  "raw": {
+    "total_records": 6,
+    "processed_records": 6,
+    "success_rate": 100,
+    "hotels_found": 6,
+    "properties_found": 6,
+    "results": [
+      {
+        "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+        "Texto Sobre": "[NÃO ENCONTRADO]",
+        "Comodidades": "[NÃO ENCONTRADO]"
+      },
+      {
+        "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+        "Texto Sobre": "[NÃO ENCONTRADO]",
+        "Comodidades": "[NÃO ENCONTRADO]"
+      },
+      {
+        "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+        "Texto Sobre": "[NÃO ENCONTRADO]",
+        "Comodidades": "[NÃO ENCONTRADO]"
+      },
+      {
+        "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+        "Texto Sobre": "[NÃO ENCONTRADO]",
+        "Comodidades": "[NÃO ENCONTRADO]"
+      },
+      {
+        "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+        "Texto Sobre": "[NÃO ENCONTRADO]",
+        "Comodidades": "[NÃO ENCONTRADO]"
+      },
+      {
+        "URL": "https://www.booking.com/hotel/br/allure-by-migro.pt-br.html?aid=356980&label=gog235jc-1FCAYY9gMoIDj5AkgtWANojgKIAQGYAS24ARjIAQzYAQHoAQH4AQKIAgGoAgS4ArvG5sIGwAIB0gIkNDc3MDk1MTUtNGZlZS00NGViLWEwNzYtZDllNzA5MTQ1MTNh2AIF4AIB&sid=699f34297123a46fc8d58aba30a9fd00&all_sr_blocks=942545001_368649177_2_2_0&checkin=2025-06-23&checkout=2025-06-24&dest_id=-671824&dest_type=city&dist=0&group_adults=2&group_children=0&hapos=1&highlighted_blocks=942545001_368649177_2_2_0&hpos=1&matching_block_id=942545001_368649177_2_2_0&no_rooms=1&req_adults=2&req_children=0&room1=A%2CA&sb_price_type=total&sr_order=popularity&sr_pri_blocks=942545001_368649177_2_2_0__49714&srepoch=1750704972&srpvid=a6ce852330a10231&type=total&ucfs=1&",
+        "Texto Sobre": "[NÃO ENCONTRADO]",
+        "Comodidades": "[NÃO ENCONTRADO]"
+      }
+    ]
+  }
+}
