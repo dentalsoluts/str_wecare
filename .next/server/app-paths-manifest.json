@@ -1,6 +1,5 @@
 {
-  "/api/crawler/route": "app/api/crawler/route.js",
+  "/dashboard/page": "app/dashboard/page.js",
   "/login/page": "app/login/page.js",
-  "/page": "app/page.js",
   "/crawler/page": "app/crawler/page.js"
 }
