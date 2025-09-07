@@ -1,521 +1,342 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { spawn } from "child_process"
-import { join, dirname, extname, basename } from "path"
-import { mkdir, writeFile, readdir, stat, readFile } from "fs/promises"
-import { existsSync } from "fs"
+import { NextResponse } from 'next/server';
+import path from 'path';
+import fs from 'fs';
+import os from 'os';
+import { spawn } from 'child_process';
 
-export const runtime = "nodejs"
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+// Increase allowed duration for long-running bots (primarily for Vercel/serverful)
+export const maxDuration = 300;
 
-export async function POST(request: NextRequest) {
+type RunResult = { code: number; stdout: string; stderr: string };
+
+function runPythonOnce(python: string, args: string[], cwd: string): Promise<RunResult> {
+  return new Promise((resolve) => {
+    const env = { ...process.env, PYTHONIOENCODING: process.env.PYTHONIOENCODING || 'utf-8' } as NodeJS.ProcessEnv;
+    const child = spawn(python, args, { cwd, windowsHide: true, env });
+
+    let stdout = '';
+    let stderr = '';
+
+    const forward = process.env.FORWARD_CRAWLER_LOGS !== 'false';
+    const cap = (s: string) => (s.length > 8000 ? s.slice(-8000) : s);
+
+    child.stdout.on('data', (d) => {
+      const text = d.toString();
+      stdout = cap(stdout + text);
+      if (forward) process.stdout.write(text);
+    });
+    child.stderr.on('data', (d) => {
+      const text = d.toString();
+      stderr = cap(stderr + text);
+      if (forward) process.stderr.write(text);
+    });
+    child.on('error', (err) => {
+      const msg = String(err?.message || err);
+      if (forward) console.error('[crawler] spawn error:', msg);
+      resolve({ code: -1, stdout, stderr: msg });
+    });
+    child.on('close', (code) => resolve({ code: code ?? -1, stdout, stderr }));
+  });
+}
+
+async function runPythonWithFallback(args: string[], cwd: string): Promise<{ python: string } & RunResult> {
+  const isWin = process.platform === 'win32';
+  const candidates: string[] = [];
+  const fromEnv = (process.env.PYTHON_EXECUTABLE || '').trim();
+  if (fromEnv) candidates.push(fromEnv);
+  if (isWin) {
+    candidates.push('python', 'py');
+  } else {
+    candidates.push('python', 'python3');
+  }
+  // Deduplicate while preserving order
+  const seen = new Set<string>();
+  const tries = candidates.filter((c) => !!c && !seen.has(c) && (seen.add(c), true));
+
+  let last: RunResult | null = null;
+  for (const exe of tries) {
+    const r = await runPythonOnce(exe, args, cwd);
+    if (!(r.code === -1 && /ENOENT|not found/i.test(r.stderr))) {
+      return { python: exe, ...r };
+    }
+    last = r;
+  }
+  return { python: tries[tries.length - 1] || 'python', ...(last || { code: -1, stdout: '', stderr: 'No python found' }) };
+}
+
+function resolveScriptPath(crawlerType: string): { script: string; cwd: string } {
+  const root = process.cwd();
+  const pub = path.join(root, 'public', 'crawler');
+
+  const baseCandidates = [
+    path.join(pub, 'Robo_IA_Comodidades'),
+    path.join(pub, 'robo_ia_comodidades'),
+  ];
+
+  const normalizedType = crawlerType.toLowerCase();
+  const scriptName = `bot_${normalizedType}.py`;
+
+  for (const base of baseCandidates) {
+    const typeDir = path.join(base, normalizedType);
+    const candidate = path.join(typeDir, scriptName);
+    if (fs.existsSync(candidate)) {
+      return { script: candidate, cwd: typeDir };
+    }
+  }
+
+  // Legacy: script directly in base folder
+  for (const base of baseCandidates) {
+    const candidate = path.join(base, scriptName);
+    if (fs.existsSync(candidate)) {
+      return { script: candidate, cwd: base };
+    }
+  }
+
+  throw new Error(`Script do crawler não encontrado para tipo: ${crawlerType}`);
+}
+
+function findReportFile(preferPaths: string[] = []): string | null {
+  const root = process.cwd();
+  const candidates: string[] = [];
+
+  candidates.push(...preferPaths);
+
+  const bases = [
+    path.join(root, 'public', 'crawler', 'Robo_IA_Comodidades'),
+    path.join(root, 'public', 'crawler', 'robo_ia_comodidades'),
+  ];
+  const names = [
+    'Relatorio_Comodidades.xlsx',
+    'Relatório_Comodidades.xlsx',
+    'relatorio_comodidades.xlsx',
+  ];
+  for (const b of bases) {
+    for (const n of names) candidates.push(path.join(b, n));
+  }
+
+  for (const p of candidates) if (fs.existsSync(p)) return p;
+  return null;
+}
+
+function ensureBotOutputDirs() {
   try {
-    const { crawlerType, filename } = await request.json()
-
-    if (!crawlerType || !filename) {
-      return NextResponse.json({ error: "Parâmetros obrigatórios não fornecidos" }, { status: 400 })
+    const repoAirbnbUpper = path.join(process.cwd(), 'public', 'crawler', 'Robo_IA_Comodidades', 'airbnb');
+    const repoAirbnbLower = path.join(process.cwd(), 'public', 'crawler', 'robo_ia_comodidades', 'airbnb');
+    const siblingRoot = path.dirname(process.cwd());
+    const siblingPublic = path.join(siblingRoot, 'crawler-wecare', 'public');
+    const siblingUpper = path.join(siblingPublic, 'crawler', 'Robo_IA_Comodidades', 'airbnb');
+    const siblingLower = path.join(siblingPublic, 'crawler', 'robo_ia_comodidades', 'airbnb');
+    const toCreate = [repoAirbnbUpper, repoAirbnbLower, siblingPublic, siblingUpper, siblingLower];
+    for (const d of toCreate) {
+      try { if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true }); } catch {}
     }
+  } catch {}
+}
 
-    // Resolver script do bot conforme estrutura nova (e manter compatibilidade com antiga)
-    const scriptPath = resolveScriptPath(crawlerType as string)
-    const filePath = join(process.cwd(), "uploads", filename)
-    const scriptDir = dirname(scriptPath)
-    const startTime = Date.now()
+function candidateResultsFiles(): string[] {
+  const list: string[] = [];
+  const fromEnv = (process.env.RESULTS_JSON_PATH || '').trim();
+  if (fromEnv) list.push(fromEnv);
+  const siblingRoot = path.dirname(process.cwd());
+  list.push(path.join(siblingRoot, 'crawler-wecare', 'public', 'resultados.json'));
+  list.push(path.join(process.cwd(), 'public', 'resultados.json'));
+  list.push(path.join(process.cwd(), 'public', 'crawler', 'Robo_IA_Comodidades', 'resultados.json'));
+  list.push(path.join(process.cwd(), 'public', 'crawler', 'robo_ia_comodidades', 'resultados.json'));
+  return list;
+}
 
-    // Garante pastas de saída esperadas pelos bots (sem alterar o código dos bots)
-    await ensureBotOutputDirs(crawlerType as string)
-
-    // Pré-gerar arquivo de sites_<tipo>.txt a partir do arquivo enviado (se possível)
-    try {
-      await generateSitesFromInput(crawlerType as string, scriptDir, filePath)
-    } catch (e) {
-      console.warn("Não foi possível gerar sites_* a partir do input:", e)
+function readJsonLines(file: string): any[] {
+  try {
+    const raw = fs.readFileSync(file, 'utf-8');
+    const lines = raw.split(/\r?\n/).filter(Boolean);
+    const arr: any[] = [];
+    for (const line of lines) {
+      try { arr.push(JSON.parse(line)); } catch {}
     }
+    return arr;
+  } catch {
+    return [];
+  }
+}
 
-    // Executar script Python (tolerante a falhas)
-    let result: any = null
-    let runError: any = null
-    try {
-      const args = determineArgs(scriptPath, filePath)
-      const extraEnv = await loadEnvForScript(scriptDir)
-      result = await runPythonScript(scriptPath, args, { cwd: scriptDir, env: extraEnv })
-    } catch (e: any) {
-      console.error("Falha ao executar bot (continuando para tentar capturar arquivo gerado):", e)
-      runError = e
-    }
-
-    // Tentar localizar o arquivo gerado pelo bot (Excel/CSV) após a execução
-    const preferPaths: string[] = []
-    // caminhos conhecidos de saída por tipo
-    if ((crawlerType as string) === "airbnb") {
-      preferPaths.push(
-        join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades", "airbnb", "Lista_Site_Comodidades_Airbnb.xlsx")
-      )
-    } else if ((crawlerType as string) === "booking") {
-      preferPaths.push(
-        join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades", "booking", "Lista_Site_Comodidades_Booking.xlsx")
-      )
-    } else if ((crawlerType as string) === "hotels") {
-      preferPaths.push(
-        join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades", "hoteis", "Lista_Site_Comodidades_Hoteis.xlsx"),
-        join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades", "hotels", "Lista_Site_Comodidades_Hotels.xlsx")
-      )
-    }
-
-    const generatedFile = await findGeneratedOutput([
-      scriptDir,
-      join(process.cwd(), "outputs"),
-      join(process.cwd(), "reports"),
-      join(process.cwd(), "uploads"),
-    ], startTime, preferPaths)
-
-    // Analisar arquivo gerado (se encontrado)
-    let analyzed: any = null
-    if (generatedFile) {
-      try {
-        analyzed = await runPythonScript(
-          join(process.cwd(), "scripts", "analyzer", "analyze_tabular.py"),
-          [generatedFile],
-          { cwd: process.cwd() }
-        )
-      } catch (e) {
-        // Se análise falhar, segue com resultado original
-        analyzed = null
-      }
-    }
-
-    // Se nada foi gerado, tenta fallback: coletar amenities direto dos sites_* e criar um Excel mínimo
-    let fallbackUsed = false
-    let sitesForType: string | null = null
-    if (!generatedFile) {
-      const typeKey = (crawlerType as string) === "hotels" ? "hoteis" : (crawlerType as string)
-      const candidate = join(scriptDir, `sites_${typeKey}.txt`)
-      if (existsSync(candidate)) {
-        sitesForType = candidate
-        const outDir = join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades", typeKey)
-        await mkdir(outDir, { recursive: true })
-        const outExcel =
-          typeKey === "airbnb"
-            ? join(outDir, "Lista_Site_Comodidades_Airbnb.xlsx")
-            : typeKey === "booking"
-            ? join(outDir, "Lista_Site_Comodidades_Booking.xlsx")
-            : join(outDir, "Lista_Site_Comodidades_Hoteis.xlsx")
-
-        try {
-          const built = await runPythonScript(
-            join(process.cwd(), "scripts", "fallback", "collect_amenities_from_sites.py"),
-            [typeKey, candidate, outExcel],
-            { cwd: process.cwd() }
-          )
-          if (existsSync(outExcel)) {
-            generatedFile = outExcel
-            fallbackUsed = true
-            // re-analisa para montar o relatório
-            analyzed = await runPythonScript(
-              join(process.cwd(), "scripts", "analyzer", "analyze_tabular.py"),
-              [generatedFile],
-              { cwd: process.cwd() }
-            )
-          }
-        } catch (e) {
-          // fallback falhou, seguirá fluxo normal
-        }
-      }
-    }
-
-    // Se ainda assim nada foi gerado e o bot falhou, retornar erro
-    if (!generatedFile && !result && runError) {
+export async function POST(req: Request) {
+  try {
+    // Prevent concurrent executions that could clash with shared files
+    if (globalThis.__crawlerRunning) {
       return NextResponse.json(
-        { error: `Falha ao executar o bot e nenhum arquivo foi gerado: ${String(runError)}` },
-        { status: 500 }
-      )
+        { ok: false, error: 'Uma execução já está em andamento' },
+        { status: 409 }
+      );
     }
 
-    // Persistir relatório no servidor (arquivo JSON)
-    const reportsDir = join(process.cwd(), "reports")
-    await mkdir(reportsDir, { recursive: true })
-    const reportId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-    const downloadApiUrl = `/api/reports/${reportId}/download`
-
-    const payloadResult = analyzed || result || {}
-
-    // Construir/atualizar relatório de comodidades no formato solicitado
-    let matrixPath: string | null = null
-    if (generatedFile) {
-      try {
-        const platformKey = (crawlerType as string) === "hotels" ? "hoteis" : (crawlerType as string)
-        const built = await runPythonScript(
-          join(process.cwd(), "scripts", "analyzer", "build_comodidades_matrix.py"),
-          [platformKey, generatedFile, join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades")],
-          { cwd: process.cwd() }
-        )
-        if (built && (built as any).matrix_path) {
-          matrixPath = (built as any).matrix_path as string
-        }
-      } catch (e) {
-        // segue sem matrix
-        matrixPath = null
-      }
-    }
-
-    // Gera arquivo sites_*.txt com as URLs coletadas (a partir dos resultados analisados)
-    let sitesUrl: string | null = null
-    let sitesFilePath: string | null = null
+    let body: any = {};
     try {
-      const rows: any[] = Array.isArray(payloadResult?.results) ? payloadResult.results : []
-      const urls = extractUrlsFromRows(rows)
-      if (urls.length) {
-        // onde salvar: junto do Excel, na mesma pasta base por tipo
-        const base = join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades")
-        const typeDir = (crawlerType as string) === "airbnb" ? "airbnb" : (crawlerType as string) === "booking" ? "booking" : "hoteis"
-        const outDir = join(base, typeDir)
-        await mkdir(outDir, { recursive: true })
-        const fname = `sites_${crawlerType}.txt`
-        sitesFilePath = join(outDir, fname)
-        await writeFile(sitesFilePath, urls.join("\n"), "utf-8")
-        // o download será exposto via /api/reports/[id]/sites
-      }
-    } catch (e) {
-      // ignora falhas ao gerar sites
-    }
-    const reportPayload = {
-      id: reportId,
-      createdAt: new Date().toISOString(),
-      crawlerType,
-      filename,
-      generatedFilePath: generatedFile || null,
-      matrixFilePath: matrixPath,
-      downloadUrl: downloadApiUrl,
-      sitesFilePath: sitesFilePath,
-      sitesUrl: sitesFilePath ? `/api/reports/${reportId}/sites` : null,
-      summary: {
-        total_records: payloadResult?.total_records ?? null,
-        processed_records: payloadResult?.processed_records ?? null,
-        success_rate: payloadResult?.success_rate ?? null,
-        hotels_found: payloadResult?.hotels_found ?? payloadResult?.properties_found ?? null,
-      },
-      results: payloadResult?.results ?? [],
-      raw: payloadResult,
-    }
-    const reportPath = join(reportsDir, `${reportId}.json`)
-    await writeFile(reportPath, JSON.stringify(reportPayload, null, 2), "utf-8")
-
-    // Resposta enxuta para evitar payloads grandes/instáveis: inclui apenas resumo e prévia
-    const previewResults = Array.isArray(payloadResult?.results)
-      ? (payloadResult.results as any[]).slice(0, 25)
-      : []
-    return NextResponse.json({
-      reportId,
-      downloadUrl: downloadApiUrl,
-      matrixUrl: matrixPath ? `/api/reports/${reportId}/matrix` : null,
-      sitesUrl: reportPayload.sitesUrl,
-      total_records: reportPayload.summary.total_records,
-      processed_records: reportPayload.summary.processed_records,
-      success_rate: reportPayload.summary.success_rate,
-      hotels_found: reportPayload.summary.hotels_found,
-      results: previewResults,
-    })
-  } catch (error) {
-    console.error("Erro no processamento:", error)
-    return NextResponse.json({ error: "Erro interno do servidor" }, { status: 500 })
-  }
-}
-
-function runPythonScript(
-  scriptPath: string,
-  args: string[] = [],
-  opts?: { cwd?: string; env?: Record<string, string | undefined> }
-): Promise<any> {
-  return new Promise((resolve, reject) => {
-    const candidates = Array.from(
-      new Set([
-        process.env.PYTHON_EXECUTABLE,
-        process.env.PYTHON,
-        process.platform === "win32" ? "python" : "python3",
-        process.platform === "win32" ? "py" : "python",
-        "python3",
-        "python",
-      ].filter(Boolean) as string[])
-    )
-
-    let attempt = 0
-
-    const trySpawn = () => {
-      const cmd = candidates[attempt]
-      if (!cmd) {
-        reject(new Error("Nenhum comando Python encontrado (python/python3)."))
-        return
-      }
-
-      let stdout = ""
-      let stderr = ""
-
-      const child = spawn(cmd, [scriptPath, ...args], {
-        cwd: opts?.cwd,
-        env: { ...process.env, ...(opts?.env || {}), PYTHONIOENCODING: "utf-8" },
-      })
-
-      child.stdout.on("data", (data) => { stdout += data.toString() })
-      child.stderr.on("data", (data) => { stderr += data.toString() })
-
-      child.on("error", (err: any) => {
-        if ((err as any)?.code === "ENOENT" && attempt < candidates.length - 1) {
-          attempt += 1
-          trySpawn()
-          return
-        }
-        console.error("Erro ao executar Python:", err)
-        reject(err)
-      })
-
-      child.on("close", (code) => {
-        if (code !== 0) {
-          console.error("Erro no script Python:", stderr)
-          reject(new Error(`Script Python falhou com código ${code}: ${stderr}`))
-          return
-        }
-        try {
-          const start = stdout.indexOf("{")
-          const end = stdout.lastIndexOf("}")
-          if (start !== -1 && end !== -1 && end > start) {
-            const jsonStr = stdout.slice(start, end + 1)
-            const result = JSON.parse(jsonStr)
-            resolve(result)
-            return
-          }
-          resolve({ message: "Script executado com sucesso (sem JSON detectado)", output: stdout })
-        } catch (parseError) {
-          console.error("Erro ao parsear resultado:", parseError)
-          resolve({ message: "Script executado mas resultado não pôde ser parseado", output: stdout })
-        }
-      })
-    }
-
-    trySpawn()
-  })
-}
-
-function resolveScriptPath(crawlerType: string): string {
-  const root = process.cwd()
-  const candidatesByType: Record<string, string[]> = {
-    booking: [
-      join(root, "scripts", "booking", "bot_booking.py"),
-      join(root, "scripts", "booking_crawler.py"),
-    ],
-    airbnb: [
-      join(root, "scripts", "airbnb", "bot_airbnb.py"),
-      join(root, "scripts", "airbnb_crawler.py"),
-    ],
-    hotels: [
-      // prioriza caminho informado pelo usuário
-      join(root, "scripts", "hoteis", "bot_hoteis.py"),
-      join(root, "scripts", "hotels", "bot_hotels.py"),
-      join(root, "scripts", "hotels_crawler.py"),
-    ],
-  }
-  const cand = candidatesByType[crawlerType] || []
-  for (const p of cand) {
-    if (existsSync(p)) return p
-  }
-  // Última tentativa: scripts/<type>.py
-  const fallback = join(root, "scripts", `${crawlerType}.py`)
-  if (existsSync(fallback)) return fallback
-  throw new Error(`Script do crawler não encontrado para tipo: ${crawlerType}`)
-}
-
-async function findGeneratedOutput(dirs: string[], sinceMs: number, preferPaths: string[] = []): Promise<string | null> {
-  const exts = new Set([".xlsx", ".xls", ".csv", ".xlsm", ".xlsb"]) // arquivos aceitáveis
-  let newest: { path: string; mtimeMs: number } | null = null
-
-  async function walk(dir: string) {
-    try {
-      const entries = await readdir(dir, { withFileTypes: true })
-      for (const ent of entries) {
-        const full = join(dir, ent.name)
-        if (ent.isDirectory()) {
-          await walk(full)
-        } else {
-          const ext = extname(ent.name).toLowerCase()
-          if (exts.has(ext)) {
-            const st = await stat(full)
-            if (st.mtimeMs >= sinceMs - 1000) {
-              if (!newest || st.mtimeMs > newest.mtimeMs) newest = { path: full, mtimeMs: st.mtimeMs }
-            }
-          }
-        }
-      }
+      body = await req.json();
     } catch {}
-  }
 
-  for (const d of dirs) {
-    if (existsSync(d)) await walk(d)
-  }
-  if (newest?.path) return newest.path
-  // fallback: retorna algum caminho conhecido que exista, mesmo se antigo
-  for (const p of preferPaths) {
-    if (existsSync(p)) return p
-  }
-  return null
-}
+    const url = new URL(req.url);
+    const typeParam = url.searchParams.get('type');
+    const crawlerType: string = (body?.type || body?.crawlerType || body?.crawler || typeParam || '').toString();
 
-async function ensureBotOutputDirs(crawlerType: string) {
-  // Muitos bots salvam em public/crawler/Robo_IA_Comodidades/<tipo>/...xlsx
-  const base = join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades")
-  const map: Record<string, string[]> = {
-    booking: [join(base, "booking")],
-    airbnb: [join(base, "airbnb")],
-    hotels: [join(base, "hoteis"), join(base, "hotels")],
-  }
-  const dirs = map[crawlerType] || []
-  for (const d of dirs) {
-    await mkdir(d, { recursive: true }).catch(() => {})
-  }
-}
+    if (!crawlerType) {
+      return NextResponse.json({ ok: false, error: 'Parâmetro "type" é obrigatório' }, { status: 400 });
+    }
 
-function determineArgs(scriptPath: string, filePath: string): string[] {
-  const lc = scriptPath.replace(/\\/g, "/").toLowerCase()
-  const base = basename(lc)
-  // Bots novos geralmente não esperam argumentos; crawlers antigos sim
-  if (base.startsWith("bot_") && base.endsWith(".py")) {
-    return []
-  }
-  return [filePath]
-}
+    const { script, cwd: initialCwd } = resolveScriptPath(crawlerType);
 
-async function loadEnvForScript(scriptDir: string): Promise<Record<string, string>> {
-  const candidates = [
-    join(scriptDir, ".env"),
-    join(process.cwd(), "scripts", ".env"),
-    join(process.cwd(), ".env"),
-  ]
-  const out: Record<string, string> = {}
+    // Prepare a short run directory to avoid Windows MAX_PATH issues for image folders
+    const sourceDir = initialCwd;
+    const parent = path.dirname(initialCwd);
+    const siteListInSource = path.join(sourceDir, 'sites_airbnb.txt');
+    const siteListInParent = path.join(parent, 'sites_airbnb.txt');
+    const verifyInSource = path.join(sourceDir, 'verifica_imagens_airbnb.py');
+    const verifyInParent = path.join(parent, 'verifica_imagens_airbnb.py');
 
-  for (const p of candidates) {
+    const runBase = process.env.CRAWLER_RUN_BASE || path.join(os.tmpdir(), 'str-crawler');
+    const runDir = path.join(runBase, `airbnb-${Date.now()}`);
+    try { fs.mkdirSync(runDir, { recursive: true }); } catch {}
+    // Copy required runtime files into runDir
     try {
-      const data = await readFile(p, "utf-8")
-      parseDotEnv(data, out)
-    } catch (_) {
-      // ignore missing
-    }
-  }
-  return out
-}
+      const siteSrc = fs.existsSync(siteListInSource) ? siteListInSource : (fs.existsSync(siteListInParent) ? siteListInParent : null);
+      if (siteSrc) fs.copyFileSync(siteSrc, path.join(runDir, 'sites_airbnb.txt'));
+    } catch {}
+    try {
+      const verifySrc = fs.existsSync(verifyInSource) ? verifyInSource : (fs.existsSync(verifyInParent) ? verifyInParent : null);
+      if (verifySrc) fs.copyFileSync(verifySrc, path.join(runDir, 'verifica_imagens_airbnb.py'));
+    } catch {}
 
-function parseDotEnv(content: string, target: Record<string, string>) {
-  const lines = content.split(/\r?\n/)
-  for (const raw of lines) {
-    const line = raw.trim()
-    if (!line || line.startsWith("#")) continue
-    const eq = line.indexOf("=")
-    if (eq === -1) continue
-    const key = line.slice(0, eq).trim()
-    let val = line.slice(eq + 1).trim()
-    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1)
-    }
-    if (!(key in target)) {
-      target[key] = val
-    }
-  }
-}
+    let cwd = runDir;
 
-function extractUrlsFromRows(rows: any[]): string[] {
-  const preferredKeys = new Set([
-    "url",
-    "file_url",
-    "link",
-    "listing_url",
-    "site",
-    "source_url",
-    "page_url",
-    "urls",
-    "links",
-  ])
-  const out: string[] = []
-  const seen = new Set<string>()
+    const startedAt = Date.now();
 
-  const addUrl = (raw: string) => {
-    if (!raw) return
-    let s = raw.trim()
-    if (!s) return
-    // normaliza aspas
-    s = s.replace(/^"|"$/g, "")
-    // prefixa esquema se parecer domínio/caminho
-    if (!/^https?:\/\//i.test(s) && /^(www\.|[\w-]+\.[\w.-]+).*/i.test(s)) {
-      s = `https://${s}`
-    }
-    // valida formato básico
-    if (!/^https?:\/\//i.test(s)) return
-    if (!seen.has(s)) {
-      seen.add(s)
-      out.push(s)
-    }
-  }
+    // Ensure expected output directories exist to avoid FileNotFoundError from the bot
+    ensureBotOutputDirs();
 
-  const extractFromValue = (val: any) => {
-    if (val == null) return
-    if (Array.isArray(val)) {
-      for (const item of val) extractFromValue(item)
-      return
-    }
-    let s = String(val)
-    if (!s) return
-    // tenta achar múltiplas URLs usando regex
-    const urlRegex = /https?:\/\/[^\s"'<>]+/gi
-    const matches = s.match(urlRegex)
-    if (matches && matches.length) {
-      for (const m of matches) addUrl(m)
-      return
-    }
-    // tenta separar por vírgula/; / espaço
-    for (const chunk of s.split(/[\s,;]+/)) {
-      addUrl(chunk)
-    }
-  }
+    // Mark as running for the duration of the process
+    // @ts-ignore
+    globalThis.__crawlerRunning = true;
+    const { python, code, stdout, stderr } = await runPythonWithFallback([script], cwd);
+    // @ts-ignore
+    globalThis.__crawlerRunning = false;
 
-  for (const r of rows) {
-    const lowerMap: Record<string, any> = {}
-    Object.keys(r || {}).forEach((k) => (lowerMap[k.toLowerCase()] = r[k]))
+    // Gather JSON results produced by the bot (JSONL file)
+    let resultsFile: string | null = null;
+    for (const f of candidateResultsFiles()) {
+      if (fs.existsSync(f)) { resultsFile = f; break; }
+    }
+    const results = resultsFile ? readJsonLines(resultsFile) : [];
 
-    // 1) tenta pelas chaves preferidas
-    let foundPreferred = false
-    for (const key of Object.keys(lowerMap)) {
-      if (preferredKeys.has(key)) {
-        extractFromValue(lowerMap[key])
-        foundPreferred = true
+    // Optionally expose a downloadable copy under public/reports
+    let downloadUrlJson: string | null = null;
+    let downloadUrlXlsx: string | null = null;
+    let imagesManifestUrl: string | null = null;
+    let reportId: string | null = null;
+    let imagesBaseUrl: string | null = null;
+
+    if (resultsFile && results.length) {
+      const reportsRoot = path.join(process.cwd(), 'public', 'reports');
+      if (!fs.existsSync(reportsRoot)) fs.mkdirSync(reportsRoot, { recursive: true });
+      const id = `${Date.now()}`;
+      const reportDir = path.join(reportsRoot, id);
+      const imagesDir = path.join(reportDir, 'images');
+      try { if (!fs.existsSync(reportDir)) fs.mkdirSync(reportDir, { recursive: true }); } catch {}
+      try { if (!fs.existsSync(imagesDir)) fs.mkdirSync(imagesDir, { recursive: true }); } catch {}
+
+      // Copy results.jsonl into folder and also keep legacy top-level file for backward compatibility
+      const dstFolderJson = path.join(reportDir, 'resultados.json');
+      const dstLegacyJson = path.join(reportsRoot, `${id}.json`);
+      try { fs.copyFileSync(resultsFile, dstFolderJson); } catch {}
+      try { fs.copyFileSync(resultsFile, dstLegacyJson); } catch {}
+      downloadUrlJson = `/reports/${id}/resultados.json`;
+      reportId = id;
+      imagesBaseUrl = `/reports/${id}/images`;
+
+      // Copy images from run directory into public folder and build manifest
+      const manifest: Record<string, string[]> = {};
+      try {
+        const entries = fs.readdirSync(cwd, { withFileTypes: true });
+        for (const ent of entries) {
+          if (!ent.isDirectory()) continue;
+          const srcFolder = path.join(cwd, ent.name);
+          // Only copy if folder has any image files
+          let files: string[] = [];
+          try {
+            files = fs
+              .readdirSync(srcFolder)
+              .filter((n) => /\.(jpe?g|png|gif|webp)$/i.test(n));
+          } catch { files = []; }
+          if (!files.length) continue;
+          const dstFolder = path.join(imagesDir, ent.name);
+          try { if (!fs.existsSync(dstFolder)) fs.mkdirSync(dstFolder, { recursive: true }); } catch {}
+          for (const fname of files) {
+            try { fs.copyFileSync(path.join(srcFolder, fname), path.join(dstFolder, fname)); } catch {}
+          }
+          manifest[ent.name] = files;
+        }
+      } catch {}
+      try {
+        const manifestPath = path.join(reportDir, 'images.json');
+        fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf-8');
+        imagesManifestUrl = `/reports/${id}/images.json`;
+      } catch {}
+
+      // Try to locate and copy the Excel workbook for download convenience
+      const excelNames = [
+        'Lista_Site_Comodidades_Airbnb.xlsx',
+        'Relatorio_Comodidades.xlsx',
+        'Relatório_Comodidades.xlsx',
+        'relatorio_comodidades.xlsx',
+      ];
+      const excelBases = [
+        path.join(path.dirname(process.cwd()), 'crawler-wecare', 'public', 'crawler', 'Robo_IA_Comodidades', 'airbnb'),
+        path.join(process.cwd(), 'public', 'crawler', 'Robo_IA_Comodidades', 'airbnb'),
+        path.join(process.cwd(), 'public', 'crawler', 'robo_ia_comodidades', 'airbnb'),
+      ];
+      let excelSrc: string | null = null;
+      for (const b of excelBases) {
+        for (const n of excelNames) {
+          const p = path.join(b, n);
+          if (fs.existsSync(p)) { excelSrc = p; break; }
+        }
+        if (excelSrc) break;
+      }
+      if (excelSrc) {
+        const dstX = path.join(reportDir, 'relatorio.xlsx');
+        try { fs.copyFileSync(excelSrc, dstX); downloadUrlXlsx = `/reports/${id}/relatorio.xlsx`; } catch {}
       }
     }
 
-    // 2) se não achou, escaneia todos os campos à procura de URLs
-    if (!foundPreferred) {
-      for (const key of Object.keys(lowerMap)) {
-        extractFromValue(lowerMap[key])
-      }
-    }
-  }
-  return out
-}
+    const ok = code === 0 || results.length > 0;
+    const resBody = {
+      ok,
+      type: crawlerType,
+      script,
+      cwd,
+      python,
+      code,
+      startedAt,
+      finishedAt: Date.now(),
+      stdout: stdout?.slice(0, 4000),
+      stderr: stderr?.slice(0, 4000),
+      resultsCount: results.length,
+      results,
+      resultsFile,
+      downloadUrlJson,
+      id: reportId,
+      downloadUrlXlsx,
+      imagesBaseUrl,
+      imagesManifestUrl,
+    };
 
-async function generateSitesFromInput(crawlerType: string, scriptDir: string, inputFilePath: string) {
-  try {
-    // Analisa o arquivo de entrada para extrair possíveis URLs
-    const analyzer = join(process.cwd(), "scripts", "analyzer", "analyze_tabular.py")
-    const analyzed = await runPythonScript(analyzer, [inputFilePath], { cwd: process.cwd() })
-    const rows: any[] = Array.isArray(analyzed?.results) ? analyzed.results : []
-    const urls = extractUrlsFromRows(rows)
-    if (!urls.length) return
-
-    const typeKey = crawlerType === "hotels" ? "hoteis" : crawlerType
-    const fname = `sites_${typeKey}.txt`
-    const targetInScript = join(scriptDir, fname)
-    await writeFile(targetInScript, urls.join("\n"), "utf-8")
-
-    // Também replica em public/crawler/Robo_IA_Comodidades/<tipo>/ para inspeção
-    const base = join(process.cwd(), "public", "crawler", "Robo_IA_Comodidades")
-    const typeDir = crawlerType === "airbnb" ? "airbnb" : crawlerType === "booking" ? "booking" : "hoteis"
-    const outDir = join(base, typeDir)
-    await mkdir(outDir, { recursive: true })
-    await writeFile(join(outDir, fname), urls.join("\n"), "utf-8")
-  } catch (e) {
-    // Se falhar, segue sem seeds
-    throw e
+    return NextResponse.json(resBody, { status: ok ? 200 : 500 });
+  } catch (err: any) {
+    // @ts-ignore
+    globalThis.__crawlerRunning = false;
+    return NextResponse.json(
+      { ok: false, error: err?.message ?? 'Erro inesperado' },
+      { status: 500 }
+    );
   }
 }

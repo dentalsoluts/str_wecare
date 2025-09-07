@@ -1,4 +1,4 @@
-// File: C:\Users\romul\OneDrive\Desktop\Projetos Wagner\STR\app\crawler\page.tsx
+// File: /home/bruno/PROJECTS-ROBSON/STR/app/crawler/page.tsx
 import * as entry from '../../../../app/crawler/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

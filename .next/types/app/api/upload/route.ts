@@ -1,4 +1,4 @@
-// File: C:\Users\romul\OneDrive\Desktop\Projetos Wagner\STR\app\api\upload\route.ts
+// File: /home/bruno/PROJECTS-ROBSON/STR/app/api/upload/route.ts
 import * as entry from '../../../../../app/api/upload/route.js'
 import type { NextRequest } from 'next/server.js'
 

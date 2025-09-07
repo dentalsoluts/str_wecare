@@ -1,4 +1,4 @@
-// File: C:\Users\romul\OneDrive\Desktop\Projetos Wagner\STR\app\api\crawler\route.ts
+// File: /home/bruno/PROJECTS-ROBSON/STR/app/api/crawler/route.ts
 import * as entry from '../../../../../app/api/crawler/route.js'
 import type { NextRequest } from 'next/server.js'
 
